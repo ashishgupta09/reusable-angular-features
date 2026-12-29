@@ -1,0 +1,194 @@
+<main class="page">
+  <header class="page-header">
+    <div>
+      <h1>Hello, {{ title() }}</h1>
+      <p class="subtitle">
+        Reusable cards, tables, modals, buttons, and toasts powered by configurable components.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <p class="event-banner" aria-live="polite">{{ lastEvent() }}</p>
+      <app-reusable-button
+        label="Demo Toasts"
+        variant="outline"
+        size="md"
+        (clicked)="showDemoToasts()"
+      />
+      <app-reusable-button
+        label="New Card"
+        icon="+"
+        variant="primary"
+        size="md"
+        (clicked)="openCreateModal()"
+      />
+    </div>
+  </header>
+
+  <nav class="view-tabs" aria-label="Workspace views">
+    <button
+      type="button"
+      class="view-tab"
+      [class.active]="activeView() === 'cards'"
+      (click)="setActiveView('cards')"
+    >
+      Cards Grid
+    </button>
+    <button
+      type="button"
+      class="view-tab"
+      [class.active]="activeView() === 'catalog'"
+      (click)="setActiveView('catalog')"
+    >
+      Catalog Table
+    </button>
+    <button
+      type="button"
+      class="view-tab"
+      [class.active]="activeView() === 'users'"
+      (click)="setActiveView('users')"
+    >
+      Team Directory
+    </button>
+    <button
+      type="button"
+      class="view-tab"
+      [class.active]="activeView() === 'orders'"
+      (click)="setActiveView('orders')"
+    >
+      Orders Ledger
+    </button>
+  </nav>
+
+  @if (activeView() === 'cards') {
+    <section class="cards-grid" aria-label="Card Variations">
+      @for (card of cards(); track card.id) {
+        <div class="grid-item" [class.span-wide]="card.variant === 'horizontal'">
+          <app-reusable-card
+            [card]="card"
+            (cardClick)="onCardSelected($event)"
+            (actionClick)="onCardAction($event)"
+          />
+        </div>
+      }
+    </section>
+
+    <section class="accordion-section" aria-label="Card Details Accordion">
+      <div class="section-heading">
+        <h2>Accordion Overview</h2>
+        <p>Powered by <code>createAccordion</code> and <code>app-reusable-accordion</code> using card IDs.</p>
+      </div>
+
+      <app-reusable-accordion
+        [items]="accordionItems()"
+        [controller]="cardAccordion"
+        variant="separated"
+        [showControls]="true"
+        ariaLabel="Workspace cards accordion"
+        (itemToggled)="onAccordionToggled($event)"
+      >
+        <ng-template appAccordionPanel="*" let-item>
+          <div class="accordion-card-panel">
+            <p class="accordion-card-desc">
+              {{ item.data?.description || 'No description available.' }}
+            </p>
+            <div class="accordion-card-footer">
+              <span class="accordion-card-meta">
+                ID #{{ item.id }}
+                @if (item.data?.date) {
+                  • {{ item.data?.date }}
+                }
+              </span>
+              <app-reusable-button
+                label="Open Modal"
+                variant="outline"
+                size="sm"
+                (clicked)="onCardSelected(item.data!.id)"
+              />
+            </div>
+          </div>
+        </ng-template>
+      </app-reusable-accordion>
+    </section>
+  } @else if (activeView() === 'catalog') {
+    <app-catalog-table
+      [items]="cards()"
+      (itemSelected)="onCardSelected($event)"
+      (statusChange)="onCatalogStatusChange($event)"
+      (createRequested)="openCreateModal()"
+    />
+  } @else if (activeView() === 'users') {
+    <app-users-table />
+  } @else {
+    <app-orders-table />
+  }
+</main>
+
+<!-- Declarative form modal with projected content and footer -->
+<app-model
+  [isOpen]="isCreateModalOpen()"
+  title="Create New Card"
+  subtitle="Configure a new variation using the reusable card schema"
+  variant="form"
+  size="md"
+  (closed)="closeCreateModal()"
+>
+  <form class="card-form" (ngSubmit)="createCard()">
+    <label class="form-field">
+      <span>Title *</span>
+      <input
+        type="text"
+        name="title"
+        required
+        placeholder="e.g., Component Migration Guide"
+        [(ngModel)]="draftTitle"
+      />
+    </label>
+
+    <label class="form-field">
+      <span>Description</span>
+      <textarea
+        name="description"
+        rows="3"
+        placeholder="Short summary..."
+        [(ngModel)]="draftDescription"
+      ></textarea>
+    </label>
+
+    <div class="form-row">
+      <label class="form-field">
+        <span>Category</span>
+        <input type="text" name="category" [(ngModel)]="draftCategory" />
+      </label>
+
+      <label class="form-field">
+        <span>Status</span>
+        <select name="status" [(ngModel)]="draftStatus">
+          <option value="Active">Active</option>
+          <option value="Pending">Pending</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+      </label>
+
+      <label class="form-field">
+        <span>Variant</span>
+        <select name="variant" [(ngModel)]="draftVariant">
+          <option value="default">Default</option>
+          <option value="featured">Featured</option>
+          <option value="compact">Compact</option>
+          <option value="horizontal">Horizontal</option>
+        </select>
+      </label>
+    </div>
+  </form>
+
+  <div modal-footer class="custom-footer">
+    <app-reusable-button label="Cancel" variant="secondary" (clicked)="closeCreateModal()" />
+    <app-reusable-button
+      label="Create Card"
+      variant="success"
+      [disabled]="!draftTitle.trim()"
+      (clicked)="createCard()"
+    />
+  </div>
+</app-model>

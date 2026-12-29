@@ -1,0 +1,122 @@
+<section
+  class="accordion-shell"
+  [id]="resolvedId()"
+  [attr.aria-label]="ariaLabel()"
+  [class.variant-default]="variant() === 'default'"
+  [class.variant-bordered]="variant() === 'bordered'"
+  [class.variant-separated]="variant() === 'separated'"
+  [class.variant-flush]="variant() === 'flush'"
+  [class.size-sm]="size() === 'sm'"
+  [class.size-md]="size() === 'md'"
+  [class.size-lg]="size() === 'lg'"
+>
+  @if (showControls() && hasEnabledItems()) {
+    <div class="accordion-controls">
+      <span class="accordion-status">
+        {{ resolvedExpandedIds().length }} of {{ items().length }} expanded
+      </span>
+
+      <div class="accordion-control-buttons">
+        @if (activeController().allowMultiple()) {
+          <app-reusable-button
+            label="Expand All"
+            variant="outline"
+            size="sm"
+            [disabled]="allEnabledExpanded()"
+            (clicked)="onExpandAll()"
+          />
+        }
+        <app-reusable-button
+          label="Collapse All"
+          variant="ghost"
+          size="sm"
+          [disabled]="
+            resolvedExpandedIds().length === 0 ||
+            (!activeController().collapsible() && resolvedExpandedIds().length <= 1)
+          "
+          (clicked)="onCollapseAll()"
+        />
+      </div>
+    </div>
+  }
+
+  <div class="accordion-list">
+    @for (item of items(); track item.id; let idx = $index) {
+      @let expanded = isExpanded(item.id);
+      @let headerId = getHeaderId(item.id);
+      @let panelId = getPanelId(item.id);
+
+      <article
+        class="accordion-item"
+        [class.is-expanded]="expanded"
+        [class.is-disabled]="item.disabled"
+      >
+        <h3 class="accordion-heading">
+          <button
+            #accordionTrigger
+            type="button"
+            class="accordion-trigger"
+            [id]="headerId"
+            [disabled]="item.disabled ?? false"
+            [attr.aria-expanded]="expanded"
+            [attr.aria-controls]="panelId"
+            [class.icon-start]="iconPosition() === 'start'"
+            (click)="onToggle(item)"
+            (keydown)="onHeaderKeydown($event, idx)"
+          >
+            @if (iconPosition() === 'start') {
+              <span class="accordion-chevron" aria-hidden="true">▾</span>
+            }
+
+            <span class="accordion-title-group">
+              @if (item.icon) {
+                <span class="accordion-item-icon" aria-hidden="true">{{ item.icon }}</span>
+              }
+              <span class="accordion-title-text">
+                <span class="accordion-title">{{ item.title }}</span>
+                @if (item.subtitle) {
+                  <span class="accordion-subtitle">{{ item.subtitle }}</span>
+                }
+              </span>
+            </span>
+
+            <span class="accordion-meta">
+              @if (item.badge) {
+                <span class="accordion-badge">{{ item.badge }}</span>
+              }
+              @if (iconPosition() === 'end') {
+                <span class="accordion-chevron" aria-hidden="true">▾</span>
+              }
+            </span>
+          </button>
+        </h3>
+
+        <div
+          class="accordion-panel-wrapper"
+          role="region"
+          [id]="panelId"
+          [attr.aria-labelledby]="headerId"
+          [attr.aria-hidden]="!expanded"
+        >
+          <div class="accordion-panel-inner">
+            <div class="accordion-panel-body">
+              @if (resolvePanelTemplate(item.id); as customTpl) {
+                <ng-container
+                  [ngTemplateOutlet]="customTpl"
+                  [ngTemplateOutletContext]="{
+                    $implicit: item,
+                    item: item,
+                    expanded: expanded,
+                    index: idx,
+                  }"
+                />
+              } @else if (item.content) {
+                <p class="accordion-content">{{ item.content }}</p>
+              }
+            </div>
+          </div>
+        </div>
+      </article>
+    }
+  </div>
+</section>
