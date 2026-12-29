@@ -58,6 +58,9 @@
     >
       Orders Ledger
     </button>
+    <a class="view-tab view-tab-link" routerLink="/forms/member">
+      Member Onboarding Form
+    </a>
   </nav>
 
   @if (activeView() === 'cards') {
@@ -99,96 +102,65 @@
                   • {{ item.data?.date }}
                 }
               </span>
-              <app-reusable-button
-                label="Open Modal"
-                variant="outline"
-                size="sm"
-                (clicked)="onCardSelected(item.data!.id)"
-              />
+              @if (item.data; as cardData) {
+                <app-reusable-button
+                  label="Open Modal"
+                  variant="outline"
+                  size="sm"
+                  (clicked)="onCardSelected(cardData.id)"
+                />
+              }
             </div>
           </div>
         </ng-template>
       </app-reusable-accordion>
     </section>
   } @else if (activeView() === 'catalog') {
-    <app-catalog-table
-      [items]="cards()"
-      (itemSelected)="onCardSelected($event)"
-      (statusChange)="onCatalogStatusChange($event)"
-      (createRequested)="openCreateModal()"
-    />
+    @defer (when activeView() === 'catalog') {
+      <app-catalog-table
+        [items]="cards()"
+        (itemSelected)="onCardSelected($event)"
+        (statusChange)="onCatalogStatusChange($event)"
+        (createRequested)="openCreateModal()"
+      />
+    } @loading {
+      <p class="defer-status" role="status">Loading catalog table…</p>
+    } @placeholder {
+      <p class="defer-status">Preparing catalog view…</p>
+    }
   } @else if (activeView() === 'users') {
-    <app-users-table />
+    @defer (when activeView() === 'users') {
+      <app-users-table />
+    } @loading {
+      <p class="defer-status" role="status">Loading team directory…</p>
+    } @placeholder {
+      <p class="defer-status">Preparing team directory…</p>
+    }
   } @else {
-    <app-orders-table />
+    @defer (when activeView() === 'orders') {
+      <app-orders-table />
+    } @loading {
+      <p class="defer-status" role="status">Loading orders ledger…</p>
+    } @placeholder {
+      <p class="defer-status">Preparing orders ledger…</p>
+    }
   }
 </main>
 
-<!-- Declarative form modal with projected content and footer -->
-<app-model
+<app-modal
   [isOpen]="isCreateModalOpen()"
   title="Create New Card"
   subtitle="Configure a new variation using the reusable card schema"
   variant="form"
   size="md"
+  [showFooter]="false"
   (closed)="closeCreateModal()"
 >
-  <form class="card-form" (ngSubmit)="createCard()">
-    <label class="form-field">
-      <span>Title *</span>
-      <input
-        type="text"
-        name="title"
-        required
-        placeholder="e.g., Component Migration Guide"
-        [(ngModel)]="draftTitle"
-      />
-    </label>
-
-    <label class="form-field">
-      <span>Description</span>
-      <textarea
-        name="description"
-        rows="3"
-        placeholder="Short summary..."
-        [(ngModel)]="draftDescription"
-      ></textarea>
-    </label>
-
-    <div class="form-row">
-      <label class="form-field">
-        <span>Category</span>
-        <input type="text" name="category" [(ngModel)]="draftCategory" />
-      </label>
-
-      <label class="form-field">
-        <span>Status</span>
-        <select name="status" [(ngModel)]="draftStatus">
-          <option value="Active">Active</option>
-          <option value="Pending">Pending</option>
-          <option value="Inactive">Inactive</option>
-        </select>
-      </label>
-
-      <label class="form-field">
-        <span>Variant</span>
-        <select name="variant" [(ngModel)]="draftVariant">
-          <option value="default">Default</option>
-          <option value="featured">Featured</option>
-          <option value="compact">Compact</option>
-          <option value="horizontal">Horizontal</option>
-        </select>
-      </label>
-    </div>
-  </form>
-
-  <div modal-footer class="custom-footer">
-    <app-reusable-button label="Cancel" variant="secondary" (clicked)="closeCreateModal()" />
-    <app-reusable-button
-      label="Create Card"
-      variant="success"
-      [disabled]="!draftTitle.trim()"
-      (clicked)="createCard()"
+  @if (isCreateModalOpen()) {
+    <app-reusable-form
+      [config]="createCardFormConfig"
+      (submitted)="onCreateCardSubmit($event)"
+      (cancelled)="closeCreateModal()"
     />
-  </div>
-</app-model>
+  }
+</app-modal>

@@ -1,0 +1,111 @@
+<main class="member-form-page">
+  <header class="page-topbar">
+    <div>
+      <nav class="breadcrumb-nav" aria-label="Primary navigation">
+        <a routerLink="/" class="nav-link">Workspace</a>
+        <span aria-hidden="true">/</span>
+        <a routerLink="/users" class="nav-link">Team Directory</a>
+        <span aria-hidden="true">/</span>
+        <span class="nav-current">Member Form</span>
+      </nav>
+      <h1>Reactive Form Architecture</h1>
+      <p class="page-lead">
+        A dedicated onboarding workflow built on top of the shared
+        <code>app-reusable-form</code> component.
+      </p>
+    </div>
+
+    <div class="topbar-actions">
+      <app-reusable-button
+        label="Load Sample"
+        variant="outline"
+        size="sm"
+        (clicked)="loadSampleProfile()"
+      />
+      <app-reusable-button
+        label="Simulate API Error"
+        variant="secondary"
+        size="sm"
+        (clicked)="triggerServerErrorDemo()"
+      />
+      <app-reusable-button
+        [label]="readonlyMode() ? 'Unlock Form' : 'Read-Only Mode'"
+        variant="ghost"
+        size="sm"
+        (clicked)="toggleReadonly()"
+      />
+    </div>
+  </header>
+
+  <div class="form-layout">
+    <section class="form-primary">
+      <app-reusable-form
+        [config]="formConfig"
+        [initialValues]="initialValues()"
+        [submitting]="submitting()"
+        [readonly]="readonlyMode()"
+        [serverErrors]="serverErrors()"
+        (submitted)="onFormSubmitted($event)"
+        (cancelled)="onCancelled()"
+        (valueChanged)="onValueChanged($event)"
+        (statusChanged)="onStatusChanged($event)"
+      >
+        <ng-template appFormField="weeklyCapacity" let-control let-field="field">
+          <div class="capacity-slider-box">
+            <div class="capacity-header">
+              <span>Allocated Hours</span>
+              <strong>{{ control.value ?? 40 }} hrs / week</strong>
+            </div>
+            <input
+              type="range"
+              min="10"
+              max="60"
+              step="2"
+              [value]="control.value ?? 40"
+              [disabled]="control.disabled"
+              [attr.aria-label]="field.label"
+              (input)="onCapacityRangeInput(control, $event)"
+            />
+            <div class="capacity-scale">
+              <span>10h</span>
+              <span>35h</span>
+              <span>60h</span>
+            </div>
+          </div>
+        </ng-template>
+      </app-reusable-form>
+    </section>
+
+    <aside class="form-inspector" aria-label="Reactive form state inspector">
+      <div class="inspector-card">
+        <div class="inspector-header">
+          <h2>Reactive State</h2>
+          <span
+            class="status-pill"
+            [class.is-valid]="formStatus() === 'VALID'"
+            [class.is-pending]="formStatus() === 'PENDING'"
+          >
+            {{ formStatus() }}
+          </span>
+        </div>
+
+        <p class="inspector-note">
+          Live values stream from <code>FormGroup.valueChanges</code>. Password fields are masked in
+          the preview below.
+        </p>
+
+        @if (lastSubmitted(); as payload) {
+          <div class="submitted-banner">
+            <strong>Last Submitted Payload</strong>
+            <pre>{{ payload | json }}</pre>
+          </div>
+        }
+
+        <div class="live-preview">
+          <strong>Current Form Value</strong>
+          <pre>{{ liveValue() | json }}</pre>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>

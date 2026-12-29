@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
   Component,
   TemplateRef,
   computed,
@@ -11,6 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { Observable, isObservable } from 'rxjs';
+import { TableCellDirective } from '../../directives/table-cell.directive';
 import {
   TableAction,
   TableActionEvent,
@@ -23,9 +25,8 @@ import {
   TableSelectionMode,
   TableSortState,
   TableVariant,
-} from '../../../utils/interfaces/table.interfaces';
+} from '../../interfaces/table.interfaces';
 import { ReusableButton } from '../reusable-button/reusable-button';
-import { TableCellDirective } from './table-cell.directive';
 
 const DEFAULT_BADGE_TONES: Record<string, TableBadgeTone> = {
   active: 'success',
@@ -55,6 +56,7 @@ const DEFAULT_BADGE_TONES: Record<string, TableBadgeTone> = {
   selector: 'app-reusable-table',
   styleUrl: './reusable-table.scss',
   templateUrl: './reusable-table.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReusableTable<T extends object = Record<string, unknown>> {
   /** Column definitions controlling headers, types, sorting, formatting, and actions. */
@@ -113,15 +115,15 @@ export class ReusableTable<T extends object = Record<string, unknown>> {
   readonly currentPage = signal<number>(1);
   readonly internalSelectedRows = linkedSignal<readonly T[]>(() => this.selectedRows() ?? []);
 
-  readonly isLoading = computed(() => this.loading() || this.streamLoading());
-  readonly resolvedError = computed(() => this.errorMessage() ?? this.streamError());
+  readonly isLoading = computed<boolean>(() => this.loading() || this.streamLoading());
+  readonly resolvedError = computed<string | null>(() => this.errorMessage() ?? this.streamError());
 
   readonly sourceRows = computed<readonly T[]>(() => {
     const dataSource = this.data();
     return isObservable(dataSource) ? this.streamRows() : dataSource;
   });
 
-  readonly projectedTemplateMap = computed(() => {
+  readonly projectedTemplateMap = computed<Map<string, TemplateRef<TableCellContext<T>>>>(() => {
     const map = new Map<string, TemplateRef<TableCellContext<T>>>();
     for (const directive of this.projectedCellTemplates()) {
       map.set(
@@ -185,21 +187,23 @@ export class ReusableTable<T extends object = Record<string, unknown>> {
     });
   });
 
-  readonly totalCount = computed(() => {
+  readonly totalCount = computed<number>(() => {
     if (this.manualMode() && this.totalItems() !== undefined) {
       return Math.max(0, this.totalItems() ?? 0);
     }
     return this.sortedRows().length;
   });
 
-  readonly totalPages = computed(() => {
+  readonly totalPages = computed<number>(() => {
     if (!this.paginated()) {
       return 1;
     }
     return Math.max(1, Math.ceil(this.totalCount() / this.internalPageSize()));
   });
 
-  readonly safePage = computed(() => Math.min(Math.max(1, this.currentPage()), this.totalPages()));
+  readonly safePage = computed<number>(() =>
+    Math.min(Math.max(1, this.currentPage()), this.totalPages()),
+  );
 
   readonly displayRows = computed<readonly T[]>(() => {
     const rows = this.sortedRows();
@@ -210,7 +214,7 @@ export class ReusableTable<T extends object = Record<string, unknown>> {
     return rows.slice(start, start + this.internalPageSize());
   });
 
-  readonly pageRangeStart = computed(() => {
+  readonly pageRangeStart = computed<number>(() => {
     if (this.totalCount() === 0) {
       return 0;
     }
@@ -220,7 +224,7 @@ export class ReusableTable<T extends object = Record<string, unknown>> {
     return (this.safePage() - 1) * this.internalPageSize() + 1;
   });
 
-  readonly pageRangeEnd = computed(() => {
+  readonly pageRangeEnd = computed<number>(() => {
     if (this.totalCount() === 0) {
       return 0;
     }
@@ -230,12 +234,12 @@ export class ReusableTable<T extends object = Record<string, unknown>> {
     return Math.min(this.safePage() * this.internalPageSize(), this.totalCount());
   });
 
-  readonly allPageRowsSelected = computed(() => {
+  readonly allPageRowsSelected = computed<boolean>(() => {
     const rows = this.displayRows();
     return rows.length > 0 && rows.every((row) => this.isRowSelected(row));
   });
 
-  readonly somePageRowsSelected = computed(() => {
+  readonly somePageRowsSelected = computed<boolean>(() => {
     const rows = this.displayRows();
     if (rows.length === 0) {
       return false;
@@ -244,11 +248,11 @@ export class ReusableTable<T extends object = Record<string, unknown>> {
     return selectedOnPage > 0 && selectedOnPage < rows.length;
   });
 
-  readonly columnCount = computed(
+  readonly columnCount = computed<number>(
     () => this.columns().length + (this.selectable() !== 'none' ? 1 : 0),
   );
 
-  readonly hasActiveSearch = computed(() => this.internalSearch().trim().length > 0);
+  readonly hasActiveSearch = computed<boolean>(() => this.internalSearch().trim().length > 0);
 
   constructor() {
     effect((onCleanup) => {

@@ -1,0 +1,56 @@
+<app-reusable-table
+  title="Team Directory"
+  subtitle="Reactive Observable data source with custom avatar cells, striped rows, and density controls"
+  searchPlaceholder="Search by name, email, role, or department..."
+  variant="striped"
+  [density]="density()"
+  [columns]="columns"
+  [data]="users$"
+  [pageSize]="5"
+  [pageSizeOptions]="[5, 10]"
+  (actionClick)="onActionClick($event)"
+>
+  <div table-toolbar class="users-toolbar">
+    <app-reusable-button
+      [label]="density() === 'compact' ? 'Comfortable View' : 'Compact View'"
+      variant="secondary"
+      size="sm"
+      (clicked)="toggleDensity()"
+    />
+    <app-reusable-button
+      label="Add Member"
+      icon="+"
+      variant="primary"
+      size="sm"
+      (clicked)="openAddModal()"
+    />
+  </div>
+
+  <ng-template appTableCell="name" let-row>
+    <div class="member-cell">
+      <span class="member-avatar" aria-hidden="true">{{ getInitials(row.name) }}</span>
+      <div class="member-meta">
+        <strong class="member-name">{{ row.name }}</strong>
+        <span class="member-email">{{ row.email }}</span>
+      </div>
+    </div>
+  </ng-template>
+</app-reusable-table>
+
+<app-modal
+  [isOpen]="isAddModalOpen()"
+  title="Add Team Member"
+  subtitle="New members appear immediately in the Observable-backed table"
+  variant="form"
+  size="md"
+  [showFooter]="false"
+  (closed)="closeAddModal()"
+>
+  @if (isAddModalOpen()) {
+    <app-reusable-form
+      [config]="addMemberFormConfig"
+      (submitted)="onAddMemberSubmit($event)"
+      (cancelled)="closeAddModal()"
+    />
+  }
+</app-modal>

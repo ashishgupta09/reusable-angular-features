@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
   Component,
   ElementRef,
   TemplateRef,
@@ -11,7 +12,7 @@ import {
   untracked,
   viewChildren,
 } from '@angular/core';
-import { createAccordion, createAccordionItemIds } from '../../../utils/functions/accordion.function';
+import { AccordionPanelDirective } from '../../directives/accordion-panel.directive';
 import {
   AccordionController,
   AccordionIconPosition,
@@ -21,9 +22,9 @@ import {
   AccordionSize,
   AccordionToggleEvent,
   AccordionVariant,
-} from '../../../utils/interfaces/accordion.interfaces';
+} from '../../interfaces/accordion.interfaces';
+import { createAccordion, createAccordionItemIds } from '../../utils/accordion.utils';
 import { ReusableButton } from '../reusable-button/reusable-button';
-import { AccordionPanelDirective } from '../../directives/accordion-panel.directive';
 
 let nextInstanceId = 1;
 
@@ -32,6 +33,7 @@ let nextInstanceId = 1;
   selector: 'app-reusable-accordion',
   styleUrl: './reusable-accordion.scss',
   templateUrl: './reusable-accordion.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReusableAccordion<T = unknown> {
   readonly instanceId = `app-accordion-${nextInstanceId++}`;
@@ -84,20 +86,22 @@ export class ReusableAccordion<T = unknown> {
     this.activeController().expandedIds(),
   );
 
-  readonly projectedTemplateMap = computed(() => {
-    const map = new Map<AccordionId, TemplateRef<AccordionPanelContext<T>>>();
-    for (const directive of this.projectedPanelTemplates()) {
-      map.set(
-        directive.itemId(),
-        directive.templateRef as unknown as TemplateRef<AccordionPanelContext<T>>,
-      );
-    }
-    return map;
-  });
+  readonly projectedTemplateMap = computed<Map<AccordionId, TemplateRef<AccordionPanelContext<T>>>>(
+    () => {
+      const map = new Map<AccordionId, TemplateRef<AccordionPanelContext<T>>>();
+      for (const directive of this.projectedPanelTemplates()) {
+        map.set(
+          directive.itemId(),
+          directive.templateRef as unknown as TemplateRef<AccordionPanelContext<T>>,
+        );
+      }
+      return map;
+    },
+  );
 
-  readonly hasEnabledItems = computed(() => this.items().some((item) => !item.disabled));
+  readonly hasEnabledItems = computed<boolean>(() => this.items().some((item) => !item.disabled));
 
-  readonly allEnabledExpanded = computed(() => {
+  readonly allEnabledExpanded = computed<boolean>(() => {
     const enabled = this.items().filter((item) => !item.disabled);
     return enabled.length > 0 && enabled.every((item) => this.isExpanded(item.id));
   });

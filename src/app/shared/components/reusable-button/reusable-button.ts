@@ -1,17 +1,17 @@
-import { Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import {
   ButtonIconPosition,
   ButtonSize,
   ButtonType,
   ButtonVariant,
-} from '../../../utils/interfaces/button.interfaces';
+} from '../../interfaces/button.interfaces';
 
 @Component({
   imports: [],
-  standalone:true,
   selector: 'app-reusable-button',
   styleUrl: './reusable-button.scss',
   templateUrl: './reusable-button.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.full-width]': 'fullWidth()',
   },
@@ -32,7 +32,7 @@ export class ReusableButton {
 
   readonly clicked = output<MouseEvent>();
 
-  readonly isDisabled = computed(() => this.disabled() || this.loading());
+  readonly isDisabled = computed<boolean>(() => this.disabled() || this.loading());
 
   onClick(event: MouseEvent): void {
     if (this.stopPropagation()) {

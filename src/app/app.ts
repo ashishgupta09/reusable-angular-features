@@ -1,19 +1,16 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { Model } from './shared/components/model/model';
+import { ModalService } from './core/services/modal.service';
+import { Modal } from './shared/components/modal/modal';
 import { Toast } from './shared/components/toast/toast';
-import { ModalService } from './shared/services/modal.service';
-import { ModalResult } from './utils/interfaces/modal.interfaces';
+import { ModalResult } from './shared/interfaces/modal.interfaces';
 
 @Component({
-  imports: [
-    RouterOutlet,
-    Model,
-    Toast
-  ],
+  imports: [RouterOutlet, Modal, Toast],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
   protected readonly modalService = inject(ModalService);

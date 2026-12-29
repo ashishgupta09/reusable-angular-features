@@ -1,0 +1,322 @@
+<form
+  class="reusable-form"
+  [class.variant-card]="(config().variant ?? 'default') === 'card'"
+  [class.variant-compact]="config().variant === 'compact'"
+  [class.layout-horizontal]="config().layout === 'horizontal'"
+  [formGroup]="activeForm()"
+  [attr.aria-label]="config().title ?? ariaLabel()"
+  novalidate
+  (ngSubmit)="onSubmit()"
+>
+  @if (config().title || config().subtitle) {
+    <header class="form-header">
+      @if (config().title) {
+        <h2 class="form-title">{{ config().title }}</h2>
+      }
+      @if (config().subtitle) {
+        <p class="form-subtitle">{{ config().subtitle }}</p>
+      }
+    </header>
+  }
+
+  @if (summaryErrors().length > 0) {
+    <div class="validation-summary" role="alert" aria-live="polite">
+      <p class="summary-title">Please resolve the following before submitting:</p>
+      <ul class="summary-list">
+        @for (item of summaryErrors(); track item.fieldName + '-' + item.message) {
+          <li>
+            <strong>{{ item.label }}:</strong> {{ item.message }}
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (groupErrorMessages().length > 0) {
+    <div class="group-errors" role="alert">
+      @for (msg of groupErrorMessages(); track msg) {
+        <p class="group-error-text">{{ msg }}</p>
+      }
+    </div>
+  }
+
+  <div class="form-sections">
+    @for (section of sections(); track section.id) {
+      <fieldset class="form-section" [class.has-heading]="!!section.title">
+        @if (section.title || section.description) {
+          <legend class="section-legend">
+            @if (section.title) {
+              <span class="section-title">{{ section.title }}</span>
+            }
+            @if (section.description) {
+              <span class="section-description">{{ section.description }}</span>
+            }
+          </legend>
+        }
+
+        <div
+          class="fields-grid"
+          [class.cols-2]="(config().columns ?? 1) === 2"
+          [class.cols-3]="config().columns === 3"
+        >
+          @for (field of section.fields; track field.name) {
+            @if (isFieldVisible(field)) {
+              @let fieldId = getFieldId(field.name);
+              @let errorMsg = getFieldError(field);
+              @let invalid = isFieldInvalid(field);
+              @let pending = isFieldPending(field);
+              @let customTpl = getCustomTemplate(field.name);
+
+              <div
+                class="field-wrapper"
+                [class]="getGridSpanClass(field)"
+                [class.is-invalid]="invalid"
+                [class.is-checkbox-row]="field.type === 'checkbox' || field.type === 'switch'"
+              >
+                @if (field.type !== 'checkbox' && field.type !== 'switch') {
+                  <label class="field-label" [for]="fieldId">
+                    <span>{{ field.label }}</span>
+                    @if (isFieldRequired(field)) {
+                      <span class="required-mark" aria-hidden="true">*</span>
+                    }
+                    @if (pending) {
+                      <span class="pending-badge">Checking...</span>
+                    }
+                  </label>
+                }
+
+                <div class="field-control-wrap">
+                  @if (field.type === 'custom' && customTpl) {
+                    @if (buildTemplateContext(field); as tplCtx) {
+                      <ng-container
+                        [ngTemplateOutlet]="customTpl"
+                        [ngTemplateOutletContext]="tplCtx"
+                      />
+                    }
+                  } @else if (field.type === 'textarea') {
+                    <textarea
+                      class="control-input control-textarea"
+                      [id]="fieldId"
+                      [formControlName]="field.name"
+                      [placeholder]="field.placeholder ?? ''"
+                      [rows]="field.rows ?? 4"
+                      [readonly]="field.readonly || readonly()"
+                      [attr.aria-label]="field.ariaLabel ?? field.label"
+                      [attr.aria-invalid]="invalid"
+                      [attr.aria-describedby]="errorMsg ? fieldId + '-error' : field.hint ? fieldId + '-hint' : null"
+                    ></textarea>
+                  } @else if (field.type === 'select') {
+                    <select
+                      class="control-input control-select"
+                      [id]="fieldId"
+                      [formControlName]="field.name"
+                      [attr.aria-label]="field.ariaLabel ?? field.label"
+                      [attr.aria-invalid]="invalid"
+                      [attr.aria-describedby]="errorMsg ? fieldId + '-error' : field.hint ? fieldId + '-hint' : null"
+                    >
+                      @if (field.placeholder) {
+                        <option value="">{{ field.placeholder }}</option>
+                      }
+                      @for (opt of field.options ?? []; track opt.value) {
+                        <option [ngValue]="opt.value" [disabled]="opt.disabled">
+                          {{ opt.label }}
+                        </option>
+                      }
+                    </select>
+                  } @else if (field.type === 'radio') {
+                    <div
+                      class="options-group"
+                      role="radiogroup"
+                      [attr.aria-label]="field.ariaLabel ?? field.label"
+                      [attr.aria-invalid]="invalid"
+                    >
+                      @for (opt of field.options ?? []; track opt.value) {
+                        <label
+                          class="option-card"
+                          [class.is-disabled]="opt.disabled"
+                          (click)="opt.disabled ? $event.preventDefault() : null"
+                        >
+                          <input
+                            type="radio"
+                            [name]="field.name"
+                            [formControlName]="field.name"
+                            [value]="opt.value"
+                            [tabindex]="opt.disabled ? -1 : 0"
+                            [attr.aria-disabled]="opt.disabled ? true : null"
+                          />
+                          <span class="option-text">
+                            <span class="option-label">{{ opt.label }}</span>
+                            @if (opt.description) {
+                              <span class="option-desc">{{ opt.description }}</span>
+                            }
+                          </span>
+                        </label>
+                      }
+                    </div>
+                  } @else if (field.type === 'multiselect') {
+                    <div class="multiselect-pills" role="group" [attr.aria-label]="field.label">
+                      @for (opt of field.options ?? []; track opt.value) {
+                        @let selected = isMultiSelectOptionSelected(field.name, opt.value);
+                        <button
+                          type="button"
+                          class="pill-option"
+                          [class.is-selected]="selected"
+                          [disabled]="opt.disabled || getControl(field.name)?.disabled"
+                          [attr.aria-pressed]="selected"
+                          (click)="onMultiSelectToggle(field, opt.value)"
+                        >
+                          <span class="pill-check" aria-hidden="true">{{ selected ? '✓' : '+' }}</span>
+                          <span>{{ opt.label }}</span>
+                        </button>
+                      }
+                    </div>
+                  } @else if (field.type === 'checkbox') {
+                    <label class="boolean-label" [for]="fieldId">
+                      <input
+                        type="checkbox"
+                        class="boolean-checkbox"
+                        [id]="fieldId"
+                        [formControlName]="field.name"
+                        [attr.aria-invalid]="invalid"
+                      />
+                      <span class="boolean-text">
+                        {{ field.label }}
+                        @if (isFieldRequired(field)) {
+                          <span class="required-mark" aria-hidden="true">*</span>
+                        }
+                      </span>
+                    </label>
+                  } @else if (field.type === 'switch') {
+                    <label class="switch-label" [for]="fieldId">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        class="switch-input"
+                        [id]="fieldId"
+                        [formControlName]="field.name"
+                        [attr.aria-checked]="!!getControl(field.name)?.value"
+                        [attr.aria-invalid]="invalid"
+                      />
+                      <span class="switch-track" aria-hidden="true">
+                        <span class="switch-thumb"></span>
+                      </span>
+                      <span class="boolean-text">
+                        {{ field.label }}
+                        @if (isFieldRequired(field)) {
+                          <span class="required-mark" aria-hidden="true">*</span>
+                        }
+                      </span>
+                    </label>
+                  } @else if (field.type === 'file') {
+                    <div class="file-control">
+                      <input
+                        #fileInput
+                        type="file"
+                        class="file-native-input"
+                        [id]="fieldId"
+                        [accept]="field.accept ?? ''"
+                        [multiple]="!!field.multiple"
+                        [disabled]="!!getControl(field.name)?.disabled"
+                        (change)="onFileSelected(field, $event)"
+                      />
+                      @let selectedFiles = getSelectedFileNames(field);
+                      @if (selectedFiles.length > 0) {
+                        <div class="file-list">
+                          @for (fileName of selectedFiles; track fileName) {
+                            <span class="file-chip">{{ fileName }}</span>
+                          }
+                          <button
+                            type="button"
+                            class="file-clear-btn"
+                            [attr.aria-label]="'Clear selected files for ' + field.label"
+                            (click)="clearFiles(field, fileInput)"
+                          >
+                            Clear
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <div
+                      class="input-group"
+                      [class.has-prefix]="!!field.prefix"
+                      [class.has-suffix]="!!field.suffix || field.type === 'password'"
+                    >
+                      @if (field.prefix) {
+                        <span class="input-adornment prefix">{{ field.prefix }}</span>
+                      }
+                      <input
+                        class="control-input"
+                        [id]="fieldId"
+                        [type]="resolveInputType(field)"
+                        [formControlName]="field.name"
+                        [placeholder]="field.placeholder ?? ''"
+                        [readonly]="field.readonly || readonly()"
+                        [attr.step]="field.step ?? null"
+                        [attr.autocomplete]="field.autocomplete ?? null"
+                        [attr.aria-label]="field.ariaLabel ?? field.label"
+                        [attr.aria-invalid]="invalid"
+                        [attr.aria-describedby]="errorMsg ? fieldId + '-error' : field.hint ? fieldId + '-hint' : null"
+                      />
+                      @if (field.type === 'password') {
+                        <button
+                          type="button"
+                          class="password-toggle"
+                          [attr.aria-label]="passwordVisibility()[field.name] ? 'Hide password' : 'Show password'"
+                          [attr.aria-pressed]="!!passwordVisibility()[field.name]"
+                          (click)="togglePasswordVisibility(field.name)"
+                        >
+                          {{ passwordVisibility()[field.name] ? 'Hide' : 'Show' }}
+                        </button>
+                      } @else if (field.suffix) {
+                        <span class="input-adornment suffix">{{ field.suffix }}</span>
+                      }
+                    </div>
+                  }
+                </div>
+
+                @if (errorMsg) {
+                  <p class="field-error" [id]="fieldId + '-error'" role="alert">
+                    {{ errorMsg }}
+                  </p>
+                } @else if (field.hint) {
+                  <p class="field-hint" [id]="fieldId + '-hint'">{{ field.hint }}</p>
+                }
+              </div>
+            }
+          }
+        </div>
+      </fieldset>
+    }
+  </div>
+
+  <footer class="form-actions">
+    <ng-content select="[form-actions]" />
+
+    <div class="default-actions">
+      @if (config().showCancel) {
+        <app-reusable-button
+          [label]="config().cancelLabel ?? 'Cancel'"
+          variant="ghost"
+          [disabled]="submitting()"
+          (clicked)="onCancel()"
+        />
+      }
+      @if (config().showReset) {
+        <app-reusable-button
+          [label]="config().resetLabel ?? 'Reset'"
+          variant="secondary"
+          [disabled]="submitting() || readonly()"
+          (clicked)="onReset()"
+        />
+      }
+      <app-reusable-button
+        [label]="config().submitLabel ?? 'Submit'"
+        type="submit"
+        variant="primary"
+        [loading]="submitting()"
+        [disabled]="isSubmitDisabled()"
+      />
+    </div>
+  </footer>
+</form>

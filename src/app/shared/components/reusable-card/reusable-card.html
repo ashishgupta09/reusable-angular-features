@@ -42,7 +42,7 @@
 
     @if (card().tags?.length) {
       <ul class="card-tags" aria-label="Tags">
-        @for (tag of card().tags; track $index) {
+        @for (tag of card().tags; track tag + '-' + $index) {
           <li class="tag">{{ tag }}</li>
         }
       </ul>

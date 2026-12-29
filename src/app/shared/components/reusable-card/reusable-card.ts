@@ -1,5 +1,5 @@
-import { Component, computed, input, output } from '@angular/core';
-import { CardAction, CardVariant, DynamicCard } from '../../../utils/interfaces/card.interfaces';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { CardAction, CardVariant, DynamicCard } from '../../interfaces/card.interfaces';
 import { ReusableButton } from '../reusable-button/reusable-button';
 
 @Component({
@@ -7,6 +7,7 @@ import { ReusableButton } from '../reusable-button/reusable-button';
   selector: 'app-reusable-card',
   styleUrl: './reusable-card.scss',
   templateUrl: './reusable-card.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReusableCard {
   /** Card data and optional variation configuration. */

@@ -1,29 +1,39 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { AccordionPanelDirective } from '../../shared/directives/accordion-panel.directive';
-import { Model } from '../../shared/components/model/model';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ModalService } from '../../core/services/modal.service';
+import { ToastService } from '../../core/services/toast.service';
+import { Modal } from '../../shared/components/modal/modal';
 import { ReusableAccordion } from '../../shared/components/reusable-accordion/reusable-accordion';
 import { ReusableButton } from '../../shared/components/reusable-button/reusable-button';
 import { ReusableCard } from '../../shared/components/reusable-card/reusable-card';
-import { ModalService } from '../../shared/services/modal.service';
-import { ToastService } from '../../shared/services/toast.service';
-import { createAccordion } from '../../utils/functions/accordion.function';
-import { AccordionItem, AccordionToggleEvent } from '../../utils/interfaces/accordion.interfaces';
-import { CardStatus, CardVariant, DynamicCard } from '../../utils/interfaces/card.interfaces';
-import { CatalogTable } from '../catalog-table/catalog-table';
-import { OrdersTable } from '../orders-table/orders-table';
-import { UsersTable } from '../users-table/users-table';
+import { ReusableForm } from '../../shared/components/reusable-form/reusable-form';
+import { AccordionPanelDirective } from '../../shared/directives/accordion-panel.directive';
+import { RecordStatus } from '../../shared/enums/domain.enums';
+import { AccordionItem, AccordionToggleEvent } from '../../shared/interfaces/accordion.interfaces';
+import { DynamicCard } from '../../shared/interfaces/card.interfaces';
+import { FormConfig, FormSubmitEvent } from '../../shared/interfaces/form.interfaces';
+import { createAccordion } from '../../shared/utils/accordion.utils';
+import { trimmedRequiredValidator } from '../../shared/validators/form.validators';
+import { CatalogTable } from '../catalog/components/catalog-table/catalog-table';
+import {
+  CatalogStatusChangeEvent,
+  CreateCatalogCardPayload,
+} from '../catalog/models/catalog.model';
+import { CatalogService } from '../catalog/services/catalog.service';
+import { OrdersTable } from '../orders/components/orders-table/orders-table';
+import { UsersTable } from '../users/components/users-table/users-table';
 
 export type WorkspaceView = 'cards' | 'catalog' | 'users' | 'orders';
 
 @Component({
   imports: [
-    FormsModule,
+    RouterLink,
     ReusableCard,
     ReusableAccordion,
     AccordionPanelDirective,
-    Model,
+    Modal,
     ReusableButton,
+    ReusableForm,
     CatalogTable,
     UsersTable,
     OrdersTable,
@@ -31,92 +41,89 @@ export type WorkspaceView = 'cards' | 'catalog' | 'users' | 'orders';
   selector: 'app-workspace',
   styleUrl: './workspace.scss',
   templateUrl: './workspace.html',
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Workspace {
   protected readonly modalService = inject(ModalService);
   protected readonly toastService = inject(ToastService);
+  private readonly catalogService = inject(CatalogService);
 
-  protected readonly title = signal('practice');
+  protected readonly title = signal<string>('practice');
   protected readonly activeView = signal<WorkspaceView>('cards');
   protected readonly lastEvent = signal<string>(
     'Select a card or action button to inspect events.',
   );
 
-  protected readonly isCreateModalOpen = signal(false);
-  protected draftTitle = '';
-  protected draftDescription = '';
-  protected draftCategory = 'General';
-  protected draftStatus: CardStatus = 'Active';
-  protected draftVariant: CardVariant = 'default';
+  protected readonly isCreateModalOpen = signal<boolean>(false);
+  protected readonly cards = this.catalogService.cards;
+
+  protected readonly createCardFormConfig: FormConfig<CreateCatalogCardPayload> = {
+    id: 'workspace-create-card-form',
+    layout: 'grid',
+    columns: 3,
+    variant: 'compact',
+    submitLabel: 'Create Card',
+    cancelLabel: 'Cancel',
+    showCancel: true,
+    resetOnSubmit: true,
+    fields: [
+      {
+        name: 'title',
+        label: 'Title',
+        type: 'text',
+        placeholder: 'e.g., Component Migration Guide',
+        colSpan: 'full',
+        validators: {
+          required: true,
+          minLength: 2,
+          customValidators: [trimmedRequiredValidator],
+        },
+      },
+      {
+        name: 'description',
+        label: 'Description',
+        type: 'textarea',
+        rows: 3,
+        placeholder: 'Short summary...',
+        colSpan: 'full',
+      },
+      {
+        name: 'category',
+        label: 'Category',
+        type: 'text',
+        defaultValue: 'General',
+      },
+      {
+        name: 'status',
+        label: 'Status',
+        type: 'select',
+        defaultValue: RecordStatus.Active,
+        options: [
+          { label: 'Active', value: RecordStatus.Active },
+          { label: 'Pending', value: RecordStatus.Pending },
+          { label: 'Inactive', value: RecordStatus.Inactive },
+        ],
+      },
+      {
+        name: 'variant',
+        label: 'Variant',
+        type: 'select',
+        defaultValue: 'default',
+        options: [
+          { label: 'Default', value: 'default' },
+          { label: 'Featured', value: 'featured' },
+          { label: 'Compact', value: 'compact' },
+          { label: 'Horizontal', value: 'horizontal' },
+        ],
+      },
+    ],
+  };
 
   protected readonly cardAccordion = createAccordion({
     id: 'cards-accordion',
     allowMultiple: true,
     initialExpandedIds: [1],
   });
-
-  protected readonly cards = signal<DynamicCard[]>([
-    {
-      id: 1,
-      title: 'Design System Starter Kit',
-      description:
-        'Modular UI primitives with accessible tokens, responsive grids, and themeable surfaces.',
-      category: 'Product',
-      status: 'Active',
-      variant: 'featured',
-      price: 2499,
-      rating: 4.9,
-      author: 'Design Ops',
-      date: 'Dec 2026',
-      tags: ['UI Kit', 'Tokens', 'SCSS'],
-      actions: [
-        { label: 'Preview', type: 'primary' },
-        { label: 'Details', type: 'secondary' },
-      ],
-    },
-    {
-      id: 2,
-      title: 'Angular Signals Workshop',
-      description: 'Hands-on guide to reactive inputs, computed state, and clean component APIs.',
-      category: 'Course',
-      status: 'Active',
-      variant: 'default',
-      price: 1299,
-      rating: 4.8,
-      author: 'Aarav Mehta',
-      date: '18 Dec 2026',
-      tags: ['Angular', 'Signals'],
-      actions: [{ label: 'Enroll', type: 'primary' }],
-    },
-    {
-      id: 3,
-      title: 'Release Checklist v2.4',
-      description: 'Pre-deployment audit items awaiting final QA sign-off.',
-      category: 'Operations',
-      status: 'Pending',
-      variant: 'compact',
-      author: 'Release Team',
-      date: '21 Dec 2026',
-      tags: ['QA', 'Checklist'],
-      actions: [
-        { label: 'Approve', type: 'primary' },
-        { label: 'Reject', type: 'danger' },
-      ],
-    },
-    {
-      id: 4,
-      title: 'Legacy Billing Adapter',
-      description: 'Scheduled for deprecation after migration to the unified webhook pipeline.',
-      category: 'Service',
-      status: 'Inactive',
-      variant: 'horizontal',
-      author: 'Platform Team',
-      date: 'Nov 2026',
-      tags: ['Backend', 'Deprecated'],
-      actions: [{ label: 'Remove', type: 'danger', disabled: true }],
-    },
-  ]);
 
   protected readonly accordionItems = computed<AccordionItem<DynamicCard>[]>(() =>
     this.cards().map((card) => ({
@@ -169,7 +176,7 @@ export class Workspace {
         },
         (result) => {
           if (result?.actionId === 'confirm') {
-            this.updateCardStatus(card.id, 'Inactive');
+            this.catalogService.updateCardStatus(card.id, RecordStatus.Inactive);
             this.lastEvent.set(`Marked card #${card.id} as Inactive`);
             this.toastService.warning(`"${card.title}" was marked Inactive.`, 'Status Updated');
           }
@@ -190,7 +197,7 @@ export class Workspace {
       (result) => {
         if (result?.actionId === 'confirm') {
           if (event.action === 'Approve') {
-            this.updateCardStatus(card.id, 'Active');
+            this.catalogService.updateCardStatus(card.id, RecordStatus.Active);
           }
           this.lastEvent.set(`Confirmed "${event.action}" on card #${card.id}`);
           this.toastService.success(
@@ -203,11 +210,6 @@ export class Workspace {
   }
 
   protected openCreateModal(): void {
-    this.draftTitle = '';
-    this.draftDescription = '';
-    this.draftCategory = 'General';
-    this.draftStatus = 'Active';
-    this.draftVariant = 'default';
     this.isCreateModalOpen.set(true);
   }
 
@@ -215,28 +217,10 @@ export class Workspace {
     this.isCreateModalOpen.set(false);
   }
 
-  protected createCard(): void {
-    const title = this.draftTitle.trim();
-    if (!title) {
-      this.toastService.error('Please enter a card title before creating.', 'Validation Error');
-      return;
-    }
-
-    const nextId = Math.max(0, ...this.cards().map((c) => c.id)) + 1;
-    const newCard: DynamicCard = {
-      id: nextId,
-      title,
-      description: this.draftDescription.trim() || undefined,
-      category: this.draftCategory.trim() || 'General',
-      status: this.draftStatus,
-      variant: this.draftVariant,
-      date: 'Dec 2026',
-      actions: [{ label: 'Preview', type: 'primary' }],
-    };
-
-    this.cards.update((list) => [...list, newCard]);
-    this.lastEvent.set(`Created card #${nextId} ("${title}")`);
-    this.toastService.success(`Card "${title}" added to the grid.`, 'Card Created');
+  protected onCreateCardSubmit(event: FormSubmitEvent<CreateCatalogCardPayload>): void {
+    const newCard = this.catalogService.createCard(event.rawValue);
+    this.lastEvent.set(`Created card #${newCard.id} ("${newCard.title}")`);
+    this.toastService.success(`Card "${newCard.title}" added to the grid.`, 'Card Created');
     this.closeCreateModal();
   }
 
@@ -251,11 +235,8 @@ export class Workspace {
     this.activeView.set(view);
   }
 
-  protected onCatalogStatusChange(event: { cardIds: number[]; status: CardStatus }): void {
-    const idSet = new Set(event.cardIds);
-    this.cards.update((list) =>
-      list.map((item) => (idSet.has(item.id) ? { ...item, status: event.status } : item)),
-    );
+  protected onCatalogStatusChange(event: CatalogStatusChangeEvent): void {
+    this.catalogService.bulkUpdateStatus(event.cardIds, event.status);
     this.lastEvent.set(`Updated ${event.cardIds.length} catalog item(s) to ${event.status}`);
   }
 
@@ -273,11 +254,5 @@ export class Workspace {
       size: 'md',
       data: card,
     });
-  }
-
-  private updateCardStatus(cardId: number, status: CardStatus): void {
-    this.cards.update((list) =>
-      list.map((item) => (item.id === cardId ? { ...item, status } : item)),
-    );
   }
 }

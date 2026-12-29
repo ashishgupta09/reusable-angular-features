@@ -1,0 +1,53 @@
+<app-reusable-table
+  title="Catalog Inventory"
+  subtitle="Tabular view of all reusable card items with search, sorting, bulk selection, and row actions"
+  searchPlaceholder="Search catalog items..."
+  selectable="multiple"
+  [columns]="columns"
+  [data]="resolvedItems()"
+  [selectedRows]="selectedItems()"
+  [clickableRows]="true"
+  [pageSize]="5"
+  [pageSizeOptions]="[5, 10, 20]"
+  (selectionChange)="onSelectionChange($event)"
+  (rowClick)="onRowClick($event)"
+  (actionClick)="onActionClick($event)"
+>
+  <div table-toolbar>
+    <app-reusable-button
+      label="New Item"
+      icon="+"
+      variant="primary"
+      size="sm"
+      (clicked)="createRequested.emit()"
+    />
+  </div>
+
+  <div table-selection-actions class="bulk-actions">
+    <app-reusable-button
+      label="Activate Selected"
+      variant="success"
+      size="sm"
+      (clicked)="applyBulkStatus('Active')"
+    />
+    <app-reusable-button
+      label="Mark Inactive"
+      variant="danger"
+      size="sm"
+      (clicked)="applyBulkStatus('Inactive')"
+    />
+  </div>
+
+  <ng-template appTableCell="title" let-row>
+    <div class="catalog-item-cell">
+      <strong class="catalog-item-title">{{ row.title }}</strong>
+      @if (row.tags?.length) {
+        <div class="catalog-item-tags">
+          @for (tag of row.tags; track tag + '-' + $index) {
+            <span class="catalog-tag">{{ tag }}</span>
+          }
+        </div>
+      }
+    </div>
+  </ng-template>
+</app-reusable-table>

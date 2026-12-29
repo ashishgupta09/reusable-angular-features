@@ -1,3 +1,5 @@
+@use './styles/tokens';
+
 *,
 *::before,
 *::after {
@@ -13,7 +15,16 @@ body {
     'Segoe UI',
     Roboto,
     sans-serif;
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--app-bg);
+  color: var(--app-text);
   -webkit-font-smoothing: antialiased;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }

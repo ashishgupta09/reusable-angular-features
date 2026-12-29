@@ -1,8 +1,5 @@
 import { Directive, TemplateRef, inject, input } from '@angular/core';
-import {
-  AccordionId,
-  AccordionPanelContext,
-} from '../../utils/interfaces/accordion.interfaces';
+import { AccordionId, AccordionPanelContext } from '../interfaces/accordion.interfaces';
 
 @Directive({
   selector: 'ng-template[appAccordionPanel]',

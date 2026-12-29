@@ -2,7 +2,7 @@
 
 <!-- Service-managed modals -->
 @for (modal of modalService.modals(); track modal.id) {
-  <app-model
+  <app-modal
     [isOpen]="true"
     [config]="modal.config"
     (closed)="modalService.close(modal.id)"
