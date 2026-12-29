@@ -1,0 +1,65 @@
+@if (isOpen()) {
+  <div class="modal-backdrop" (click)="onBackdropClick($event)">
+    <section
+      class="modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-labelledby]="resolvedTitle() ? instanceId + '-title' : null"
+      [attr.aria-describedby]="resolvedMessage() ? instanceId + '-desc' : null"
+      [class.size-sm]="resolvedSize() === 'sm'"
+      [class.size-md]="resolvedSize() === 'md'"
+      [class.size-lg]="resolvedSize() === 'lg'"
+      [class.size-xl]="resolvedSize() === 'xl'"
+      [class.variant-default]="resolvedVariant() === 'default'"
+      [class.variant-info]="resolvedVariant() === 'info'"
+      [class.variant-confirm]="resolvedVariant() === 'confirm'"
+      [class.variant-danger]="resolvedVariant() === 'danger'"
+      [class.variant-form]="resolvedVariant() === 'form'"
+    >
+      <header class="modal-header">
+        <div class="modal-heading">
+          @if (resolvedTitle()) {
+            <h2 class="modal-title" [id]="instanceId + '-title'">{{ resolvedTitle() }}</h2>
+          }
+          @if (resolvedSubtitle()) {
+            <p class="modal-subtitle">{{ resolvedSubtitle() }}</p>
+          }
+        </div>
+
+        @if (isClosable()) {
+          <app-reusable-button
+            class="modal-close-btn"
+            variant="ghost"
+            size="sm"
+            icon="✕"
+            ariaLabel="Close dialog"
+            (clicked)="onClose()"
+          />
+        }
+      </header>
+
+      <div class="modal-body">
+        @if (resolvedMessage()) {
+          <p class="modal-message" [id]="instanceId + '-desc'">{{ resolvedMessage() }}</p>
+        }
+        <ng-content />
+      </div>
+
+      @if (shouldShowFooter()) {
+        <footer class="modal-footer">
+          <ng-content select="[modal-footer]" />
+          @for (action of resolvedActions(); track action.id) {
+            <app-reusable-button
+              class="modal-action-btn"
+              size="md"
+              [label]="action.label"
+              [variant]="action.type"
+              [disabled]="action.disabled ?? false"
+              (clicked)="onActionClick(action)"
+            />
+          }
+        </footer>
+      }
+    </section>
+  </div>
+}

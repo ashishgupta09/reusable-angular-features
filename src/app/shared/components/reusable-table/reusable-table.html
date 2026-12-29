@@ -1,0 +1,299 @@
+<section
+  class="table-shell"
+  [class.variant-default]="variant() === 'default'"
+  [class.variant-striped]="variant() === 'striped'"
+  [class.variant-bordered]="variant() === 'bordered'"
+  [class.density-compact]="density() === 'compact'"
+  [class.density-comfortable]="density() === 'comfortable'"
+  [class.density-spacious]="density() === 'spacious'"
+  [class.sticky-header]="stickyHeader()"
+>
+  @if (title() || subtitle() || searchable()) {
+    <header class="table-header-bar">
+      <div class="table-heading">
+        @if (title()) {
+          <h2 class="table-title">{{ title() }}</h2>
+        }
+        @if (subtitle()) {
+          <p class="table-subtitle">{{ subtitle() }}</p>
+        }
+      </div>
+
+      <div class="table-controls">
+        @if (searchable()) {
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input
+              type="search"
+              class="search-input"
+              [value]="internalSearch()"
+              [placeholder]="searchPlaceholder()"
+              [attr.aria-label]="searchPlaceholder()"
+              (input)="onSearchInput($event)"
+            />
+            @if (hasActiveSearch()) {
+              <button
+                type="button"
+                class="search-clear"
+                aria-label="Clear search"
+                (click)="clearSearch()"
+              >
+                ✕
+              </button>
+            }
+          </div>
+        }
+
+        <div class="toolbar-slot">
+          <ng-content select="[table-toolbar]" />
+        </div>
+      </div>
+    </header>
+  }
+
+  @if (selectable() !== 'none' && internalSelectedRows().length > 0) {
+    <div class="selection-bar" role="status" aria-live="polite">
+      <span class="selection-count">
+        {{ internalSelectedRows().length }}
+        {{ internalSelectedRows().length === 1 ? 'row' : 'rows' }} selected
+      </span>
+      <div class="selection-actions">
+        <ng-content select="[table-selection-actions]" />
+      </div>
+    </div>
+  }
+
+  <div class="table-container" [attr.aria-busy]="isLoading()">
+    @if (isLoading()) {
+      <div class="table-loading-overlay" role="status" aria-live="polite">
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <span>Loading data…</span>
+      </div>
+    }
+
+    <div class="table-scroll">
+      <table class="data-table" [attr.aria-label]="ariaLabel()">
+        <thead>
+          <tr>
+            @if (selectable() !== 'none') {
+              <th class="col-select" scope="col">
+                @if (selectable() === 'multiple') {
+                  <input
+                    type="checkbox"
+                    class="row-checkbox"
+                    aria-label="Select all rows on page"
+                    [checked]="allPageRowsSelected()"
+                    [indeterminate]="somePageRowsSelected()"
+                    (change)="toggleSelectAllOnPage()"
+                  />
+                } @else {
+                  <span class="sr-only">Select</span>
+                }
+              </th>
+            }
+
+            @for (column of columns(); track column.key) {
+              <th
+                scope="col"
+                [class.align-left]="(column.align ?? 'left') === 'left'"
+                [class.align-center]="column.align === 'center'"
+                [class.align-right]="column.align === 'right'"
+                [class.sortable]="column.sortable && column.type !== 'actions'"
+                [style.width]="column.width ?? null"
+                [style.min-width]="column.minWidth ?? null"
+                [attr.aria-sort]="getAriaSort(column)"
+              >
+                @if (column.sortable && column.type !== 'actions') {
+                  <button type="button" class="sort-trigger" (click)="toggleSort(column)">
+                    <span>{{ column.header }}</span>
+                    <span class="sort-indicator" aria-hidden="true">
+                      @if (activeSort()?.column === column.key) {
+                        {{ activeSort()?.direction === 'asc' ? '▲' : '▼' }}
+                      } @else {
+                        ⇅
+                      }
+                    </span>
+                  </button>
+                } @else {
+                  <span>{{ column.header }}</span>
+                }
+              </th>
+            }
+          </tr>
+        </thead>
+
+        <tbody>
+          @if (resolvedError()) {
+            <tr class="state-row">
+              <td [attr.colspan]="columnCount()">
+                <div class="state-box state-error" role="alert">
+                  <p class="state-title">Could not load records</p>
+                  <p class="state-message">{{ resolvedError() }}</p>
+                  <app-reusable-button
+                    label="Retry"
+                    variant="outline"
+                    size="sm"
+                    (clicked)="retry.emit()"
+                  />
+                </div>
+              </td>
+            </tr>
+          } @else if (displayRows().length === 0) {
+            <tr class="state-row">
+              <td [attr.colspan]="columnCount()">
+                <div class="state-box state-empty">
+                  <p class="state-title">{{ emptyTitle() }}</p>
+                  <p class="state-message">
+                    {{ hasActiveSearch() ? 'No rows matched your search query.' : emptyMessage() }}
+                  </p>
+                  @if (hasActiveSearch()) {
+                    <app-reusable-button
+                      label="Clear search"
+                      variant="secondary"
+                      size="sm"
+                      (clicked)="clearSearch()"
+                    />
+                  }
+                </div>
+              </td>
+            </tr>
+          } @else {
+            @for (row of displayRows(); track getRowTrackKey(row, $index); let rowIndex = $index) {
+              <tr
+                class="data-row"
+                [class.clickable]="clickableRows()"
+                [class.selected]="isRowSelected(row)"
+                [attr.tabindex]="clickableRows() ? 0 : null"
+                (click)="onRowClick(row, rowIndex)"
+                (keydown)="onRowKeydown(row, rowIndex, $event)"
+              >
+                @if (selectable() !== 'none') {
+                  <td class="col-select">
+                    <input
+                      [type]="selectable() === 'single' ? 'radio' : 'checkbox'"
+                      class="row-checkbox"
+                      [checked]="isRowSelected(row)"
+                      [attr.aria-label]="'Select row ' + (rowIndex + 1)"
+                      (click)="$event.stopPropagation()"
+                      (change)="toggleRowSelection(row)"
+                    />
+                  </td>
+                }
+
+                @for (column of columns(); track column.key) {
+                  <td
+                    [class.align-left]="(column.align ?? 'left') === 'left'"
+                    [class.align-center]="column.align === 'center'"
+                    [class.align-right]="column.align === 'right'"
+                  >
+                    @if (resolveCellTemplate(column); as customTpl) {
+                      <ng-container
+                        [ngTemplateOutlet]="customTpl"
+                        [ngTemplateOutletContext]="{
+                          $implicit: row,
+                          row: row,
+                          column: column,
+                          value: getCellValue(row, column.key),
+                          rowIndex: rowIndex,
+                        }"
+                      />
+                    } @else if (column.type === 'actions') {
+                      <div class="cell-actions">
+                        @for (action of column.actions ?? []; track action.id) {
+                          @if (!isActionHidden(action, row)) {
+                            <app-reusable-button
+                              class="table-action-btn"
+                              size="sm"
+                              [label]="action.label"
+                              [variant]="action.variant ?? 'secondary'"
+                              [icon]="action.icon"
+                              [ariaLabel]="action.ariaLabel"
+                              [disabled]="isActionDisabled(action, row)"
+                              [stopPropagation]="true"
+                              (clicked)="onActionClick(action, row, rowIndex)"
+                            />
+                          }
+                        }
+                      </div>
+                    } @else if (column.type === 'badge') {
+                      <span
+                        class="cell-badge"
+                        [class.tone-success]="resolveBadgeTone(row, column) === 'success'"
+                        [class.tone-warning]="resolveBadgeTone(row, column) === 'warning'"
+                        [class.tone-danger]="resolveBadgeTone(row, column) === 'danger'"
+                        [class.tone-info]="resolveBadgeTone(row, column) === 'info'"
+                        [class.tone-neutral]="resolveBadgeTone(row, column) === 'neutral'"
+                      >
+                        {{ formatCellValue(row, column) }}
+                      </span>
+                    } @else if (column.type === 'boolean') {
+                      <span
+                        class="cell-boolean"
+                        [class.truthy]="!!getCellValue(row, column.key)"
+                        [class.falsy]="!getCellValue(row, column.key)"
+                      >
+                        {{ formatCellValue(row, column) }}
+                      </span>
+                    } @else {
+                      <span
+                        class="cell-text"
+                        [class.cell-numeric]="
+                          column.type === 'number' || column.type === 'currency'
+                        "
+                      >
+                        {{ formatCellValue(row, column) }}
+                      </span>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (paginated() && totalCount() > 0) {
+    <footer class="table-footer">
+      <div class="pagination-summary">
+        Showing <strong>{{ pageRangeStart() }}–{{ pageRangeEnd() }}</strong> of
+        <strong>{{ totalCount() }}</strong>
+      </div>
+
+      <div class="pagination-controls">
+        <label class="page-size-label">
+          <span>Rows</span>
+          <select
+            class="page-size-select"
+            aria-label="Rows per page"
+            [value]="internalPageSize()"
+            (change)="onPageSizeChange($event)"
+          >
+            @for (size of pageSizeOptions(); track size) {
+              <option [value]="size" [selected]="size === internalPageSize()">{{ size }}</option>
+            }
+          </select>
+        </label>
+
+        <div class="page-buttons">
+          <app-reusable-button
+            label="Prev"
+            variant="secondary"
+            size="sm"
+            [disabled]="safePage() <= 1"
+            (clicked)="goToPage(safePage() - 1)"
+          />
+          <span class="page-indicator"> Page {{ safePage() }} of {{ totalPages() }} </span>
+          <app-reusable-button
+            label="Next"
+            variant="secondary"
+            size="sm"
+            [disabled]="safePage() >= totalPages()"
+            (clicked)="goToPage(safePage() + 1)"
+          />
+        </div>
+      </div>
+    </footer>
+  }
+</section>

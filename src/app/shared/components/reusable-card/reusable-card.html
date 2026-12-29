@@ -1,0 +1,97 @@
+<article
+  class="card"
+  [class.clickable]="clickable()"
+  [class.variant-default]="resolvedVariant() === 'default'"
+  [class.variant-compact]="resolvedVariant() === 'compact'"
+  [class.variant-horizontal]="resolvedVariant() === 'horizontal'"
+  [class.variant-featured]="resolvedVariant() === 'featured'"
+  [attr.tabindex]="clickable() ? 0 : null"
+  [attr.role]="clickable() ? 'button' : null"
+  (click)="onCardClick()"
+  (keydown)="onCardKeydown($event)"
+>
+  @if (card().image) {
+    <div class="card-media">
+      <img [src]="card().image" [alt]="card().title" class="card-image" loading="lazy" />
+    </div>
+  }
+
+  <div class="card-body">
+    <div class="card-header">
+      <span class="category">
+        {{ card().category || 'General' }}
+      </span>
+
+      @if (card().status) {
+        <span
+          class="status"
+          [class.active]="card().status === 'Active'"
+          [class.inactive]="card().status === 'Inactive'"
+          [class.pending]="card().status === 'Pending'"
+        >
+          {{ card().status }}
+        </span>
+      }
+    </div>
+
+    <h3 class="card-title">{{ card().title }}</h3>
+
+    @if (card().description) {
+      <p class="card-description">{{ card().description }}</p>
+    }
+
+    @if (card().tags?.length) {
+      <ul class="card-tags" aria-label="Tags">
+        @for (tag of card().tags; track $index) {
+          <li class="tag">{{ tag }}</li>
+        }
+      </ul>
+    }
+
+    @if (
+      card().author ||
+      card().date ||
+      card().rating !== undefined ||
+      card().price !== undefined
+    ) {
+      <div class="card-details">
+        <div class="card-meta">
+          @if (card().author) {
+            <span class="meta-item author">{{ card().author }}</span>
+          }
+          @if (card().date) {
+            <span class="meta-item date">{{ card().date }}</span>
+          }
+        </div>
+
+        <div class="card-metrics">
+          @if (card().rating !== undefined) {
+            <span class="rating" aria-label="Rating">★ {{ card().rating }}</span>
+          }
+          @if (card().price !== undefined) {
+            <strong class="price">{{ currencySymbol() }}{{ card().price }}</strong>
+          }
+        </div>
+      </div>
+    }
+
+    @if (card().actions?.length) {
+      <div class="card-actions">
+        @for (action of card().actions; track action.label) {
+          <app-reusable-button
+            class="card-action-btn"
+            size="sm"
+            [label]="action.label"
+            [variant]="action.type"
+            [icon]="action.icon"
+            [disabled]="action.disabled ?? false"
+            [stopPropagation]="true"
+            (clicked)="onActionClick(action, $event)"
+          />
+        }
+      </div>
+    }
+
+    <ng-content />
+  </div>
+</article>

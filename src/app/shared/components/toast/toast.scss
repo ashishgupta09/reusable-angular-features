@@ -1,0 +1,141 @@
+.toast-container {
+  position: fixed;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  width: min(380px, calc(100vw - 2rem));
+  pointer-events: none;
+
+  &.pos-top-right {
+    top: 1.25rem;
+    right: 1.25rem;
+  }
+
+  &.pos-top-left {
+    top: 1.25rem;
+    left: 1.25rem;
+  }
+
+  &.pos-top-center {
+    top: 1.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  &.pos-bottom-right {
+    bottom: 1.25rem;
+    right: 1.25rem;
+  }
+
+  &.pos-bottom-left {
+    bottom: 1.25rem;
+    left: 1.25rem;
+  }
+
+  &.pos-bottom-center {
+    bottom: 1.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+.toast-item {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 0.95rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left-width: 4px;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  animation: toast-in 0.18s ease-out;
+}
+
+.toast-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.toast-success {
+  border-left-color: #16a34a;
+
+  .toast-badge {
+    background: #dcfce7;
+    color: #15803d;
+  }
+}
+
+.toast-error {
+  border-left-color: #dc2626;
+
+  .toast-badge {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+}
+
+.toast-warning {
+  border-left-color: #d97706;
+
+  .toast-badge {
+    background: #fef3c7;
+    color: #b45309;
+  }
+}
+
+.toast-info {
+  border-left-color: #0284c7;
+
+  .toast-badge {
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+}
+
+.toast-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast-title {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.toast-message {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: #475569;
+  word-break: break-word;
+}
+
+.toast-action-btn,
+.toast-close-btn {
+  flex-shrink: 0;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

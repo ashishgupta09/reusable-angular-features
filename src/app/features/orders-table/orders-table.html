@@ -1,0 +1,40 @@
+<app-reusable-table
+  title="Orders & Billing Ledger"
+  subtitle="Bordered sticky-header table with single-row selection, default date sorting, and modal inspection"
+  searchPlaceholder="Search order ID, customer, plan, or status..."
+  variant="bordered"
+  selectable="single"
+  [stickyHeader]="true"
+  [clickableRows]="true"
+  [loading]="isLoading()"
+  [defaultSort]="defaultSort"
+  [columns]="columns"
+  [data]="orders()"
+  [selectedRows]="selectedOrder()"
+  [pageSize]="5"
+  [pageSizeOptions]="[5, 10]"
+  (selectionChange)="onSelectionChange($event)"
+  (rowClick)="onRowClick($event)"
+  (actionClick)="onActionClick($event)"
+>
+  <div table-toolbar>
+    <app-reusable-button
+      label="Refresh"
+      variant="outline"
+      size="sm"
+      [loading]="isLoading()"
+      (clicked)="refreshOrders()"
+    />
+  </div>
+
+  <div table-selection-actions>
+    @if (selectedOrder()[0]; as selected) {
+      <app-reusable-button
+        [label]="'Inspect ' + selected.id"
+        variant="primary"
+        size="sm"
+        (clicked)="onRowClick({ row: selected, index: 0 })"
+      />
+    }
+  </div>
+</app-reusable-table>

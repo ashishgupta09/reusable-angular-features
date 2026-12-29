@@ -1,0 +1,54 @@
+@if (resolvedToasts().length) {
+  <section
+    class="toast-container"
+    aria-label="Notifications"
+    [class.pos-top-right]="resolvedPosition() === 'top-right'"
+    [class.pos-top-left]="resolvedPosition() === 'top-left'"
+    [class.pos-top-center]="resolvedPosition() === 'top-center'"
+    [class.pos-bottom-right]="resolvedPosition() === 'bottom-right'"
+    [class.pos-bottom-left]="resolvedPosition() === 'bottom-left'"
+    [class.pos-bottom-center]="resolvedPosition() === 'bottom-center'"
+  >
+    @for (toast of resolvedToasts(); track toast.id) {
+      <div
+        class="toast-item"
+        [attr.role]="toast.type === 'error' ? 'alert' : 'status'"
+        [attr.aria-live]="toast.type === 'error' ? 'assertive' : 'polite'"
+        [class.toast-success]="toast.type === 'success'"
+        [class.toast-error]="toast.type === 'error'"
+        [class.toast-warning]="toast.type === 'warning'"
+        [class.toast-info]="toast.type === 'info'"
+      >
+        <span class="toast-badge" aria-hidden="true">{{ getIcon(toast.type) }}</span>
+
+        <div class="toast-content">
+          @if (toast.title) {
+            <strong class="toast-title">{{ toast.title }}</strong>
+          }
+          <p class="toast-message">{{ toast.message }}</p>
+        </div>
+
+        @if (toast.action) {
+          <app-reusable-button
+            class="toast-action-btn"
+            variant="outline"
+            size="sm"
+            [label]="toast.action.label"
+            (clicked)="onAction(toast)"
+          />
+        }
+
+        @if (toast.dismissible) {
+          <app-reusable-button
+            class="toast-close-btn"
+            variant="ghost"
+            size="sm"
+            icon="✕"
+            ariaLabel="Dismiss notification"
+            (clicked)="onDismiss(toast.id)"
+          />
+        }
+      </div>
+    }
+  </section>
+}

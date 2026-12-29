@@ -1,0 +1,140 @@
+:host {
+  display: inline-block;
+  --btn-radius: 8px;
+  --btn-primary-bg: #4f46e5;
+  --btn-primary-hover: #4338ca;
+  --btn-danger-bg: #dc2626;
+  --btn-danger-hover: #b91c1c;
+  --btn-success-bg: #0f766e;
+  --btn-success-hover: #0d5e58;
+}
+
+:host(.full-width) {
+  display: block;
+  width: 100%;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid transparent;
+  border-radius: var(--btn-radius);
+  font-family: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.1s ease,
+    opacity 0.15s ease;
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--btn-primary-bg);
+    outline-offset: 2px;
+  }
+}
+
+.btn-sm {
+  padding: 0.44rem 0.8rem;
+  font-size: 0.8125rem;
+}
+
+.btn-md {
+  padding: 0.52rem 0.98rem;
+  font-size: 0.875rem;
+}
+
+.btn-lg {
+  padding: 0.7rem 1.25rem;
+  font-size: 0.95rem;
+}
+
+.btn-full {
+  width: 100%;
+}
+
+.btn-primary {
+  background: var(--btn-primary-bg);
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background: var(--btn-primary-hover);
+  }
+}
+
+.btn-secondary {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+
+  &:hover:not(:disabled) {
+    background: #f1f5f9;
+  }
+}
+
+.btn-danger {
+  background: var(--btn-danger-bg);
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background: var(--btn-danger-hover);
+  }
+}
+
+.btn-success {
+  background: var(--btn-success-bg);
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background: var(--btn-success-hover);
+  }
+}
+
+.btn-outline {
+  background: transparent;
+  border-color: var(--btn-primary-bg);
+  color: var(--btn-primary-bg);
+
+  &:hover:not(:disabled) {
+    background: #eef2ff;
+  }
+}
+
+.btn-ghost {
+  background: transparent;
+  color: #475569;
+
+  &:hover:not(:disabled) {
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+}
+
+.btn-spinner {
+  width: 0.9em;
+  height: 0.9em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 0.65s linear infinite;
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
